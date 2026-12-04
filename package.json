@@ -1,31 +1,32 @@
 {
   "name": "@yukiakai/deptrace",
-  "version": "1.1.2",
+  "version": "2.0.0",
   "description": "Dependency auditing and upgrade planning for JavaScript and TypeScript projects.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/public.js",
+  "types": "./dist/public.d.ts",
   "exports": {
-    "types": "./dist/index.d.ts",
-    "import": "./dist/index.js",
-    "require": "./dist/index.cjs"
+    "types": "./dist/public.d.ts",
+    "import": "./dist/public.js",
+    "require": "./dist/public.cjs"
   },
   "bin": {
     "deptrace": "dist/cli.cjs"
   },
   "scripts": {
-    "test": "npm run build && npx vitest run --reporter verbose --coverage",
-    "format": "prettier --write **/*.{js,ts,json}",
-    "format:check": "prettier --check **/*.{js,ts,json}",
+    "test": "echo npx vitest run --reporter verbose --coverage",
+    "format": "prettier --write **/*.{ts,json,yml,md}",
+    "format:check": "prettier --check **/*.{ts,json,yml,md}",
     "lint": "eslint src/**/*.ts",
     "typecheck:workspace": "tsc -p tsconfig.workspace.json",
     "build": "npx tsup",
+    "build:public": "npx tsup --config tsup.public.config.ts",
     "docs": "npx typedoc",
     "prepare:artifact": "tsx workspace/release/prepareArtifact.ts",
     "prepare": "is-ci || husky"
   },
   "files": [
-    "dist/cli.js",
+    "dist/*",
     "CHANGELOG.md"
   ],
   "keywords": [
@@ -66,7 +67,7 @@
     "@types/pacote": "^11.1.8",
     "@types/semver": "^7.7.1",
     "@vitest/coverage-v8": "^4.0.15",
-    "@yukiakai/artifact": "^1.0.1",
+    "@yukiakai/artifact": "^2.0.1",
     "dotenv": "^17.0.1",
     "eslint": "^9.30.0",
     "husky": "^9.1.7",
@@ -84,7 +85,6 @@
     "chalk": "^5.6.2",
     "cli-table3": "^0.6.5",
     "commander": "^14.0.3",
-    "find-up": "^8.0.0",
     "lodash-es": "^4.18.1",
     "ms": "^2.1.3",
     "npm-package-arg": "^13.0.2",

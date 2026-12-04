@@ -4,11 +4,11 @@ Dependency auditing and upgrade planning for JavaScript and TypeScript projects.
 
 `@yukiakai/deptrace` helps identify:
 
-* Vulnerable dependencies
-* Available upgrades
-* Upgrade blockers
-* Dependency transparency information
-* Root dependencies responsible for vulnerable dependency chains
+- Vulnerable dependencies
+- Available upgrades
+- Upgrade blockers
+- Dependency transparency information
+- Root dependencies responsible for vulnerable dependency chains
 
 Unlike traditional vulnerability scanners, deptrace does not rely on
 advisory-level upgrade suggestions alone.
@@ -21,38 +21,27 @@ dependency tree.
 This helps avoid remediation recommendations that appear valid but
 still leave vulnerable dependencies reachable after installation.
 
-## Features
-
-* Security auditing
-* Latest version auditing
-* Root dependency remediation analysis
-* Dependency graph resolution
-* Dependency chain analysis
-* Upgrade planning
-* Workspace and monorepo support
-* JSON and console reports
-* Dependency transparency reporting
-* Conservative handling of non-registry dependency sources
-
----
-
 ## Installation
 
 ```bash
-npm install -g @yukiakai/deptrace
+npm install --global @yukiakai/deptrace
 ```
 
-then
+Then run:
 
 ```bash
-npx deptrace
+deptrace --help
 ```
 
----
+Or run it without a global installation:
+
+```bash
+npx @yukiakai/deptrace --help
+```
 
 ## Commands
 
-### Security Audit
+### `deptrace security`
 
 Analyze project dependencies for known vulnerabilities.
 
@@ -60,19 +49,19 @@ Analyze project dependencies for known vulnerabilities.
 deptrace security
 ```
 
----
+### `deptrace latest`
 
-### Latest Audit
-
-Analyze available dependency upgrades.
+Analyze available dependency upgrades. Its default minimum release
+age is `7d`; use `--minimum-release-age` to change it.
 
 ```bash
 deptrace latest
 ```
 
----
+Each invocation audits one project. To audit multiple packages in a monorepo,
+run the command once for each package directory.
 
-## Examples
+## Common usage
 
 Audit the current project:
 
@@ -80,83 +69,91 @@ Audit the current project:
 deptrace security
 ```
 
-Check available upgrades:
+Audit a package below the current directory:
 
 ```bash
-deptrace latest
+deptrace latest --project-directory packages/api
 ```
 
-Audit multiple projects in a monorepo:
-
-```bash
-deptrace security --project-dir packages/*
-```
-
-Include prerelease versions:
+Include prerelease versions while evaluating upgrades:
 
 ```bash
 deptrace latest --include-prerelease
 ```
 
-Generate JSON output:
-
-```bash
-deptrace security --output-format json
-```
-
-Save JSON output:
+Write a JSON report:
 
 ```bash
 deptrace security --output-format json > report.json
 ```
 
----
-
 ## Options
 
-### Common Options
+| Option                                       | Description                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-d, --project-directory <directory>`        | Project directory to audit. Defaults to `.`.                                                                                                |
+| `--lock-file-directory <directory>`          | Directory containing the lock file and, when applicable, the workspace root.                                                                |
+| `--use-lock-file`                            | Build the dependency tree from a supported lock file. Requires `--lock-file-directory`.                                                     |
+| `--workspace-package-manager <manager>`      | Package manager used to resolve workspace dependencies. Defaults to `none`; `npm` is currently supported. Requires `--lock-file-directory`. |
+| `--output-format <format>`                   | Report format: `console` (default) or `json`.                                                                                               |
+| `--show-transparency`                        | Show dependency transparency information in console output.                                                                                 |
+| `--allow-external-sources`                   | Allow non-registry dependency sources in dependency chains.                                                                                 |
+| `--include-prerelease`                       | Include prerelease versions in upgrade evaluation.                                                                                          |
+| `--minimum-release-age <age>`                | Minimum age for releases considered during upgrade evaluation. Defaults to `7d` for `latest` and `0s` for `security`.                       |
+| `--follow-transitive-dependencies <type...>` | Dependency types to follow transitively: `production`, `peer`, or `optional`. Defaults to `production`.                                     |
 
-| Option                        | Description                                                 |
-| ----------------------------- | ----------------------------------------------------------- |
-| `--project-dir <pattern...>`  | Project directory glob patterns                             |
-| `--output-format <format>`    | Output format (`console`, `json`)                           |
-| `--show-transparency`         | Show dependency transparency information                    |
-| `--allow-external-sources`    | Follow non-registry dependencies during dependency analysis |
-| `--include-prerelease`        | Include prerelease versions                                 |
-| `--minimum-release-age <age>` | Minimum release age (e.g. `7d`, `24h`, `30m`)               |
+## Lock files and workspaces
 
----
+`--project-directory` identifies the package being audited. In a monorepo,
+the lock file and workspace metadata commonly live at a different directory,
+usually the repository root. Use `--lock-file-directory` for that location.
 
-## External Dependency Sources
+Use a lock file as the dependency-tree source:
 
-By default, deptrace only follows dependencies that can be resolved through package registries.
+```bash
+deptrace security \
+  --project-directory packages/api \
+  --lock-file-directory . \
+  --use-lock-file
+```
 
-External dependency sources such as:
+Resolve npm workspace dependencies while auditing a package:
 
-* `git:`
-* `file:`
-* `directory:`
-* `workspace:`
-* remote tarballs
+```bash
+deptrace latest \
+  --project-directory packages/api \
+  --lock-file-directory . \
+  --workspace-package-manager npm
+```
 
-are ignored during dependency graph expansion unless explicitly enabled.
+`--lock-file-directory` is valid only when `--use-lock-file` is enabled or
+a workspace package manager is selected.
 
-This behavior makes analysis deterministic and independent from
-platform-specific package manager resolution behavior.
+## External dependency sources
 
-Enable external source traversal:
+By default, deptrace applies a dependency source policy that only allows packages resolved from package registries when evaluating upgrade candidates.
+
+Upgrade candidates are excluded if their dependency graphs contain dependencies from disallowed sources, including:
+
+- `git:`
+- `file:`
+- `directory:`
+- `workspace:`
+- Remote tarball URLs
+
+This conservative policy helps ensure that recommended upgrades remain reproducible, deterministic, and independent of platform-specific package manager behavior.
+
+To allow upgrade candidates that depend on external sources, enable:
 
 ```bash
 deptrace latest --allow-external-sources
 ```
 
----
-
-## Output Formats
+## Output formats
 
 ### Console
 
-Human-readable output optimized for local development.
+Human-readable output for local development:
 
 ```bash
 deptrace latest
@@ -164,32 +161,13 @@ deptrace latest
 
 ### JSON
 
-Machine-readable output optimized for automation and CI/CD.
+Machine-readable output for CI or other automation:
 
 ```bash
-deptrace latest --output-format json
+deptrace security --output-format json
 ```
 
----
-
-## Monorepo Support
-
-Analyze multiple projects using glob patterns.
-
-```bash
-deptrace security \
-  --project-dir packages/*
-```
-
-```bash
-deptrace latest \
-  --project-dir apps/* \
-  --project-dir packages/*
-```
-
----
-
-## Release Age Filtering
+## Release age filtering
 
 New package releases may occasionally contain regressions.
 
@@ -203,31 +181,20 @@ deptrace latest --minimum-release-age 7d
 
 Supported units:
 
-* `s`
-* `m`
-* `h`
-* `d`
+- `s`
+- `m`
+- `h`
+- `d`
 
-Examples:
+For example: `30m`, `12h`, `7d`, or `30d`.
 
-```text
-30m
-12h
-7d
-30d
-```
-
----
-
-## Why Not npm audit?
+## Why not `npm audit`?
 
 deptrace focuses on dependency graph remediation rather than advisory reporting.
 
 npm audit may recommend upgrades based on advisory metadata alone.
 
 deptrace evaluates whether a remediation actually removes or patches the vulnerable dependency in the resolved dependency graph before reporting it as a fix candidate.
-
----
 
 ## License
 
